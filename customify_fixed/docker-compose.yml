@@ -1,0 +1,34 @@
+version: '3.9'
+services:
+  backend:
+    build: ./backend
+    ports: ["8000:8000"]
+    volumes:
+      - uploads_vol:/app/uploads
+      - outputs_vol:/app/outputs
+    environment:
+      - SECRET_KEY=${SECRET_KEY:-customify-change-this-in-production}
+      - DATABASE_URL=sqlite:///./customify.db
+      - REPLICATE_API_TOKEN=${REPLICATE_API_TOKEN:-}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      # Fix: pass API URL so frontend can reach backend
+      # For local Docker: REACT_APP_API_URL=http://localhost:8000
+      # For production: set to your real domain
+      args:
+        - REACT_APP_API_URL=${REACT_APP_API_URL:-http://localhost:8000}
+    ports: ["3000:80"]   # Fix: nginx listens on 80, not 3000
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  uploads_vol:
+  outputs_vol:
